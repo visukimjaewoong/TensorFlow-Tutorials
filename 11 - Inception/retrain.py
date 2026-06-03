@@ -90,7 +90,7 @@ FLAGS = None
 # sizes. If you want to adapt this script to work with another model, you will
 # need to update these to reflect the values in the network you're using.
 # pylint: disable=line-too-long
-DATA_URL = 'http://download.tensorflow.org/models/image/imagenet/inception-2015-12-05.tgz'
+DATA_URL = 'https://download.tensorflow.org/models/image/imagenet/inception-2015-12-05.tgz'
 # pylint: enable=line-too-long
 BOTTLENECK_TENSOR_NAME = 'pool_3/_reshape:0'
 BOTTLENECK_TENSOR_SIZE = 2048
@@ -302,7 +302,18 @@ def maybe_download_and_extract():
         print()
         statinfo = os.stat(filepath)
         print('Successfully downloaded', filename, statinfo.st_size, 'bytes.')
-    tarfile.open(filepath, 'r:gz').extractall(dest_directory)
+    with tarfile.open(filepath, 'r:gz') as tar:
+        def _is_within_directory(directory, target):
+            abs_directory = os.path.abspath(directory)
+            abs_target = os.path.abspath(target)
+            return abs_target.startswith(abs_directory + os.sep)
+
+        safe_members = []
+        for member in tar.getmembers():
+            member_path = os.path.join(dest_directory, member.name)
+            if _is_within_directory(dest_directory, member_path):
+                safe_members.append(member)
+        tar.extractall(dest_directory, members=safe_members)
 
 
 def ensure_dir_exists(dir_name):

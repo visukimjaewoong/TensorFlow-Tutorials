@@ -49,6 +49,10 @@ def test(dialog, batch_size=100):
 
     with tf.Session() as sess:
         ckpt = tf.train.get_checkpoint_state(FLAGS.train_dir)
+        if ckpt is None or not tf.train.checkpoint_exists(ckpt.model_checkpoint_path):
+            raise FileNotFoundError(
+                'No saved model found in %s. Train the model first.' %
+                FLAGS.train_dir)
         print("다음 파일에서 모델을 읽는 중 입니다..", ckpt.model_checkpoint_path)
         model.saver.restore(sess, ckpt.model_checkpoint_path)
 

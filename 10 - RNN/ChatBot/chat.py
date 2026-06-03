@@ -18,6 +18,9 @@ class ChatBot:
 
         self.sess = tf.Session()
         ckpt = tf.train.get_checkpoint_state(train_dir)
+        if ckpt is None or not tf.train.checkpoint_exists(ckpt.model_checkpoint_path):
+            raise FileNotFoundError(
+                'No saved model found in %s. Train the model first.' % train_dir)
         self.model.saver.restore(self.sess, ckpt.model_checkpoint_path)
 
     def run(self):

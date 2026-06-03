@@ -68,8 +68,9 @@ class Game:
         return state
 
     def _draw_screen(self):
+        avg_reward = self.total_reward / self.total_game if self.total_game > 0 else 0
         title = " Avg. Reward: %d Reward: %d Total Game: %d" % (
-                        self.total_reward / self.total_game,
+                        avg_reward,
                         self.current_reward,
                         self.total_game)
 

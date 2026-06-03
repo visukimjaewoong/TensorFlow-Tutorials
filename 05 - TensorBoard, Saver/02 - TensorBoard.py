@@ -1,8 +1,13 @@
 # 텐서보드를 이용하기 위해 각종 변수들을 설정하고 저장하는 방법을 익혀봅니다.
 
+import os
 import tensorflow as tf
 import numpy as np
 
+
+if not os.path.exists('./data.csv'):
+    raise FileNotFoundError(
+        'Data file not found: ./data.csv')
 
 data = np.loadtxt('./data.csv', delimiter=',',
                   unpack=True, dtype='float32')

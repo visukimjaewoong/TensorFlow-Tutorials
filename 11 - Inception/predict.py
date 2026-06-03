@@ -19,6 +19,22 @@ FLAGS = tf.app.flags.FLAGS
 
 
 def main(_):
+    if len(sys.argv) < 2:
+        raise ValueError(
+            'Image file path is required. Usage: python predict.py <image_path>')
+
+    image_path = sys.argv[1]
+
+    if not tf.gfile.Exists(FLAGS.output_labels):
+        raise FileNotFoundError(
+            'Labels file not found: %s' % FLAGS.output_labels)
+    if not tf.gfile.Exists(FLAGS.output_graph):
+        raise FileNotFoundError(
+            'Graph file not found: %s' % FLAGS.output_graph)
+    if not tf.gfile.Exists(image_path):
+        raise FileNotFoundError(
+            'Image file not found: %s' % image_path)
+
     labels = [line.rstrip() for line in tf.gfile.GFile(FLAGS.output_labels)]
 
     with tf.gfile.FastGFile(FLAGS.output_graph, 'rb') as fp:
@@ -28,7 +44,7 @@ def main(_):
 
     with tf.Session() as sess:
         logits = sess.graph.get_tensor_by_name('final_result:0')
-        image = tf.gfile.FastGFile(sys.argv[1], 'rb').read()
+        image = tf.gfile.FastGFile(image_path, 'rb').read()
         prediction = sess.run(logits, {'DecodeJpeg/contents:0': image})
 
     # print('=== 예측 결과 ===')
@@ -44,7 +60,7 @@ def main(_):
         print('%s (%.2f%%)' % (name, score * 100))
 
     if FLAGS.show_image:
-        img = mpimg.imread(sys.argv[1])
+        img = mpimg.imread(image_path)
         plt.imshow(img)
         plt.show()
 

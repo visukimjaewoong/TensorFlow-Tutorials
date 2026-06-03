@@ -136,8 +136,11 @@ def translate(word):
     decoded = [char_arr[i] for i in result[0]]
 
     # 출력의 끝을 의미하는 'E' 이후의 글자들을 제거하고 문자열로 만든다.
-    end = decoded.index('E')
-    translated = ''.join(decoded[:end])
+    try:
+        end = decoded.index('E')
+        translated = ''.join(decoded[:end])
+    except ValueError:
+        translated = ''.join(decoded)
 
     return translated
 

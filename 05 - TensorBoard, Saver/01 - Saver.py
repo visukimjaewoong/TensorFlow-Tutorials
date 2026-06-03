@@ -1,8 +1,13 @@
 # 모델을 저장하고 재사용하는 방법을 익혀봅니다.
 
+import os
 import tensorflow as tf
 import numpy as np
 
+
+if not os.path.exists('./data.csv'):
+    raise FileNotFoundError(
+        'Data file not found: ./data.csv')
 
 data = np.loadtxt('./data.csv', delimiter=',',
                   unpack=True, dtype='float32')

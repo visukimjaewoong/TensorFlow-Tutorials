@@ -117,6 +117,10 @@ def replay():
 
     saver = tf.train.Saver()
     ckpt = tf.train.get_checkpoint_state('model')
+    if ckpt is None or not tf.train.checkpoint_exists(ckpt.model_checkpoint_path):
+        raise FileNotFoundError(
+            'No saved model found in model/. Train the model first '
+            'using --train flag.')
     saver.restore(sess, ckpt.model_checkpoint_path)
 
     # 게임을 시작합니다.

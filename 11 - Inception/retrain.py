@@ -119,8 +119,7 @@ def create_image_lists(image_dir, testing_percentage, validation_percentage):
       into training, testing, and validation sets within each label.
     """
     if not gfile.Exists(image_dir):
-        print("Image directory '" + image_dir + "' not found.")
-        return None
+        raise FileNotFoundError("Image directory '" + image_dir + "' not found.")
     result = {}
     sub_dirs = [x[0] for x in gfile.Walk(image_dir)]
     # The root directory comes first, so skip it.
@@ -202,14 +201,14 @@ def get_image_path(image_lists, label_name, index, image_dir, category):
 
     """
     if label_name not in image_lists:
-        tf.logging.fatal('Label does not exist %s.', label_name)
+        raise KeyError('Label does not exist %s.' % label_name)
     label_lists = image_lists[label_name]
     if category not in label_lists:
-        tf.logging.fatal('Category does not exist %s.', category)
+        raise KeyError('Category does not exist %s.' % category)
     category_list = label_lists[category]
     if not category_list:
-        tf.logging.fatal('Label %s has no images in the category %s.',
-                         label_name, category)
+        raise RuntimeError('Label %s has no images in the category %s.' %
+                           (label_name, category))
     mod_index = index % len(category_list)
     base_name = category_list[mod_index]
     sub_dir = label_lists['dir']
@@ -296,13 +295,18 @@ def maybe_download_and_extract():
                               float(count * block_size) / float(total_size) * 100.0))
             sys.stdout.flush()
 
-        filepath, _ = urllib.request.urlretrieve(DATA_URL,
-                                                 filepath,
-                                                 _progress)
+        try:
+            filepath, _ = urllib.request.urlretrieve(DATA_URL,
+                                                     filepath,
+                                                     _progress)
+        except (urllib.error.URLError, urllib.error.HTTPError) as e:
+            raise RuntimeError(
+                'Failed to download model from %s: %s' % (DATA_URL, e))
         print()
         statinfo = os.stat(filepath)
         print('Successfully downloaded', filename, statinfo.st_size, 'bytes.')
-    tarfile.open(filepath, 'r:gz').extractall(dest_directory)
+    with tarfile.open(filepath, 'r:gz') as tar:
+        tar.extractall(dest_directory)
 
 
 def ensure_dir_exists(dir_name):
@@ -383,7 +387,7 @@ def get_or_create_bottleneck(sess, image_lists, label_name, index, image_dir,
         image_path = get_image_path(image_lists, label_name, index, image_dir,
                                     category)
         if not gfile.Exists(image_path):
-            tf.logging.fatal('File does not exist %s', image_path)
+            raise FileNotFoundError('File does not exist %s' % image_path)
         image_data = gfile.FastGFile(image_path, 'rb').read()
         bottleneck_values = run_bottleneck_on_image(sess, image_data,
                                                     jpeg_data_tensor,
@@ -394,7 +398,12 @@ def get_or_create_bottleneck(sess, image_lists, label_name, index, image_dir,
 
     with open(bottleneck_path, 'r') as bottleneck_file:
         bottleneck_string = bottleneck_file.read()
-    bottleneck_values = [float(x) for x in bottleneck_string.split(',')]
+    try:
+        bottleneck_values = [float(x) for x in bottleneck_string.split(',')]
+    except ValueError:
+        raise ValueError(
+            'Invalid bottleneck cache file %s. Delete it and re-run.' %
+            bottleneck_path)
     return bottleneck_values
 
 
@@ -538,7 +547,7 @@ def get_random_distorted_bottlenecks(
         image_path = get_image_path(image_lists, label_name, image_index, image_dir,
                                     category)
         if not gfile.Exists(image_path):
-            tf.logging.fatal('File does not exist %s', image_path)
+            raise FileNotFoundError('File does not exist %s' % image_path)
         jpeg_data = gfile.FastGFile(image_path, 'rb').read()
         # Note that we materialize the distorted_image_data as a numpy array before
         # sending running inference on the image. This involves 2 memory copies and
@@ -772,14 +781,15 @@ def main(_):
     # Look at the folder structure, and create lists of all the images.
     image_lists = create_image_lists(FLAGS.image_dir, FLAGS.testing_percentage,
                                      FLAGS.validation_percentage)
+    if image_lists is None:
+        raise RuntimeError('No valid image lists found at ' + FLAGS.image_dir)
     class_count = len(image_lists.keys())
     if class_count == 0:
-        print('No valid folders of images found at ' + FLAGS.image_dir)
-        return -1
+        raise RuntimeError('No valid folders of images found at ' + FLAGS.image_dir)
     if class_count == 1:
-        print('Only one valid folder of images found at ' + FLAGS.image_dir +
-              ' - multiple classes are needed for classification.')
-        return -1
+        raise RuntimeError('Only one valid folder of images found at ' +
+                           FLAGS.image_dir +
+                           ' - multiple classes are needed for classification.')
 
     # See if the command-line flags mean we're applying any distortions.
     do_distort_images = should_distort_images(

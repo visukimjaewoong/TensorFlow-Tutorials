@@ -41,8 +41,11 @@ class Dialog():
         return text.strip()
 
     def cut_eos(self, indices):
-        eos_idx = indices.index(self._EOS_ID_)
-        return indices[:eos_idx]
+        try:
+            eos_idx = indices.index(self._EOS_ID_)
+            return indices[:eos_idx]
+        except ValueError:
+            return indices
 
     def is_eos(self, voc_id):
         return voc_id == self._EOS_ID_
@@ -151,11 +154,15 @@ class Dialog():
     def load_examples(self, data_path):
         self.examples = []
 
-        with open(data_path, 'r', encoding='utf-8') as content_file:
-            for line in content_file:
-                tokens = self.tokenizer(line.strip())
-                ids = self.tokens_to_ids(tokens)
-                self.examples.append(ids)
+        try:
+            with open(data_path, 'r', encoding='utf-8') as content_file:
+                for line in content_file:
+                    tokens = self.tokenizer(line.strip())
+                    ids = self.tokens_to_ids(tokens)
+                    self.examples.append(ids)
+        except FileNotFoundError:
+            raise FileNotFoundError(
+                'Data file not found: %s' % data_path)
 
     def tokenizer(self, sentence):
         # 공백으로 나누고 특수문자는 따로 뽑아낸다.
@@ -168,10 +175,15 @@ class Dialog():
         return [w for w in words if w]
 
     def build_vocab(self, data_path, vocab_path):
-        with open(data_path, 'r', encoding='utf-8') as content_file:
-            content = content_file.read()
-            words = self.tokenizer(content)
-            words = list(set(words))
+        try:
+            with open(data_path, 'r', encoding='utf-8') as content_file:
+                content = content_file.read()
+        except FileNotFoundError:
+            raise FileNotFoundError(
+                'Data file not found: %s' % data_path)
+
+        words = self.tokenizer(content)
+        words = list(set(words))
 
         with open(vocab_path, 'w') as vocab_file:
             for w in words:
@@ -180,9 +192,14 @@ class Dialog():
     def load_vocab(self, vocab_path):
         self.vocab_list = self._PRE_DEFINED_ + []
 
-        with open(vocab_path, 'r', encoding='utf-8') as vocab_file:
-            for line in vocab_file:
-                self.vocab_list.append(line.strip())
+        try:
+            with open(vocab_path, 'r', encoding='utf-8') as vocab_file:
+                for line in vocab_file:
+                    self.vocab_list.append(line.strip())
+        except FileNotFoundError:
+            raise FileNotFoundError(
+                'Vocabulary file not found: %s. '
+                'Build the vocab first using --voc_build flag.' % vocab_path)
 
         # {'_PAD_': 0, '_STA_': 1, '_EOS_': 2, '_UNK_': 3, 'Hello': 4, 'World': 5, ...}
         self.vocab_dict = {n: i for i, n in enumerate(self.vocab_list)}

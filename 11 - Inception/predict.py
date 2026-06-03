@@ -2,6 +2,7 @@ import tensorflow as tf
 # import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.image as mpimg
+import os
 import sys
 
 
@@ -17,8 +18,24 @@ tf.app.flags.DEFINE_boolean("show_image",
 
 FLAGS = tf.app.flags.FLAGS
 
+ALLOWED_EXTENSIONS = ('.jpg', '.jpeg', '.png', '.gif', '.bmp')
+
 
 def main(_):
+    if len(sys.argv) < 2:
+        print("사용법: python predict.py <이미지 파일 경로>")
+        return
+
+    image_path = sys.argv[1]
+
+    if not os.path.isfile(image_path):
+        print("오류: 파일을 찾을 수 없습니다: %s" % image_path)
+        return
+
+    if not image_path.lower().endswith(ALLOWED_EXTENSIONS):
+        print("오류: 지원하지 않는 파일 형식입니다. 허용: %s" % str(ALLOWED_EXTENSIONS))
+        return
+
     labels = [line.rstrip() for line in tf.gfile.GFile(FLAGS.output_labels)]
 
     with tf.gfile.FastGFile(FLAGS.output_graph, 'rb') as fp:
@@ -28,7 +45,7 @@ def main(_):
 
     with tf.Session() as sess:
         logits = sess.graph.get_tensor_by_name('final_result:0')
-        image = tf.gfile.FastGFile(sys.argv[1], 'rb').read()
+        image = tf.gfile.FastGFile(image_path, 'rb').read()
         prediction = sess.run(logits, {'DecodeJpeg/contents:0': image})
 
     # print('=== 예측 결과 ===')
@@ -44,7 +61,7 @@ def main(_):
         print('%s (%.2f%%)' % (name, score * 100))
 
     if FLAGS.show_image:
-        img = mpimg.imread(sys.argv[1])
+        img = mpimg.imread(image_path)
         plt.imshow(img)
         plt.show()
 

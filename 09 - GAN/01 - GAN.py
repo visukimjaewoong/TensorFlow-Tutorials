@@ -1,12 +1,16 @@
 # 2016년에 가장 관심을 많이 받았던 비감독(Unsupervised) 학습 방법인
 # Generative Adversarial Network(GAN)을 구현해봅니다.
 # https://arxiv.org/abs/1406.2661
-import tensorflow as tf
-import matplotlib.pyplot as plt
-import numpy as np
+import sys
+sys.path.append('..')
 
-from tensorflow.examples.tutorials.mnist import input_data
-mnist = input_data.read_data_sets("./mnist/data/", one_hot=True)
+import tensorflow as tf
+import numpy as np
+from utils.data import load_mnist, get_noise
+from utils.training import create_session
+from utils.visualization import save_sample_images
+
+mnist = load_mnist("./mnist/data/")
 
 #########
 # 옵션 설정
@@ -61,11 +65,6 @@ def discriminator(inputs):
     return output
 
 
-# 랜덤한 노이즈(Z)를 만듭니다.
-def get_noise(batch_size, n_noise):
-    return np.random.normal(size=(batch_size, n_noise))
-
-
 # 노이즈를 이용해 랜덤한 이미지를 생성합니다.
 G = generator(Z)
 # 노이즈를 이용해 생성한 이미지가 진짜 이미지인지 판별한 값을 구합니다.
@@ -103,8 +102,7 @@ train_G = tf.train.AdamOptimizer(learning_rate).minimize(-loss_G,
 #########
 # 신경망 모델 학습
 ######
-sess = tf.Session()
-sess.run(tf.global_variables_initializer())
+sess = create_session()
 
 total_batch = int(mnist.train.num_examples/batch_size)
 loss_val_D, loss_val_G = 0, 0
@@ -132,13 +130,9 @@ for epoch in range(total_epoch):
         noise = get_noise(sample_size, n_noise)
         samples = sess.run(G, feed_dict={Z: noise})
 
-        fig, ax = plt.subplots(1, sample_size, figsize=(sample_size, 1))
-
-        for i in range(sample_size):
-            ax[i].set_axis_off()
-            ax[i].imshow(np.reshape(samples[i], (28, 28)))
-
-        plt.savefig('samples/{}.png'.format(str(epoch).zfill(3)), bbox_inches='tight')
-        plt.close(fig)
+        save_sample_images(
+            samples, sample_size,
+            'samples/{}.png'.format(str(epoch).zfill(3))
+        )
 
 print('최적화 완료!')

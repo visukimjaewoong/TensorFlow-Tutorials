@@ -1,7 +1,11 @@
 # 모델을 저장하고 재사용하는 방법을 익혀봅니다.
+import sys
+sys.path.append('..')
 
 import tensorflow as tf
 import numpy as np
+from utils.training import restore_or_init_session
+from utils.evaluation import evaluate_classification
 
 
 data = np.loadtxt('./data.csv', delimiter=',',
@@ -48,11 +52,7 @@ sess = tf.Session()
 # global_variables 함수를 통해 앞서 정의하였던 변수들을 저장하거나 불러올 변수들로 설정합니다.
 saver = tf.train.Saver(tf.global_variables())
 
-ckpt = tf.train.get_checkpoint_state('./model')
-if ckpt and tf.train.checkpoint_exists(ckpt.model_checkpoint_path):
-    saver.restore(sess, ckpt.model_checkpoint_path)
-else:
-    sess.run(tf.global_variables_initializer())
+restore_or_init_session(sess, saver, './model')
 
 # 최적화 진행
 for step in range(2):
@@ -68,11 +68,4 @@ saver.save(sess, './model/dnn.ckpt', global_step=global_step)
 # 결과 확인
 # 0: 기타 1: 포유류, 2: 조류
 ######
-prediction = tf.argmax(model, 1)
-target = tf.argmax(Y, 1)
-print('예측값:', sess.run(prediction, feed_dict={X: x_data}))
-print('실제값:', sess.run(target, feed_dict={Y: y_data}))
-
-is_correct = tf.equal(prediction, target)
-accuracy = tf.reduce_mean(tf.cast(is_correct, tf.float32))
-print('정확도: %.2f' % sess.run(accuracy * 100, feed_dict={X: x_data, Y: y_data}))
+evaluate_classification(sess, model, X, Y, x_data, y_data)

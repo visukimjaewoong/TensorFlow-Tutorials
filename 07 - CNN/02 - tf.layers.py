@@ -2,10 +2,15 @@
 # 01 - CNN.py 를 재구성한 것이니, 소스를 한 번 비교해보세요.
 # 이처럼 TensorFlow 에는 간단하게 사용할 수 있는 다양한 함수와 유틸리티들이 매우 많이 마련되어 있습니다.
 # 다만, 처음에는 기본적인 개념에 익숙히지는 것이 좋으므로 이후에도 가급적 기본 함수들을 이용하도록 하겠습니다.
-import tensorflow as tf
+import sys
+sys.path.append('..')
 
-from tensorflow.examples.tutorials.mnist import input_data
-mnist = input_data.read_data_sets("./mnist/data/", one_hot=True)
+import tensorflow as tf
+from utils.data import load_mnist
+from utils.training import create_session, train_mnist_epochs
+from utils.evaluation import compute_accuracy, print_accuracy
+
+mnist = load_mnist("./mnist/data/")
 
 #########
 # 신경망 모델 구성
@@ -38,36 +43,22 @@ optimizer = tf.train.AdamOptimizer(0.001).minimize(cost)
 #########
 # 신경망 모델 학습
 ######
-init = tf.global_variables_initializer()
-sess = tf.Session()
-sess.run(init)
+sess = create_session()
 
-batch_size = 100
-total_batch = int(mnist.train.num_examples/batch_size)
-
-for epoch in range(15):
-    total_cost = 0
-
-    for i in range(total_batch):
-        batch_xs, batch_ys = mnist.train.next_batch(batch_size)
-        batch_xs = batch_xs.reshape(-1, 28, 28, 1)
-        _, cost_val = sess.run([optimizer, cost],
-                               feed_dict={X: batch_xs,
-                                          Y: batch_ys,
-                                          is_training: True})
-        total_cost += cost_val
-
-    print('Epoch:', '%04d' % (epoch + 1),
-          'Avg. cost =', '{:.4f}'.format(total_cost / total_batch))
-
-print('최적화 완료!')
+train_mnist_epochs(
+    sess, optimizer, cost, mnist,
+    num_epochs=15, batch_size=100,
+    extra_feed=lambda bx, by: {X: bx.reshape(-1, 28, 28, 1),
+                                Y: by,
+                                is_training: True},
+    cost_format='{:.4f}'
+)
 
 #########
 # 결과 확인
 ######
-is_correct = tf.equal(tf.argmax(model, 1), tf.argmax(Y, 1))
-accuracy = tf.reduce_mean(tf.cast(is_correct, tf.float32))
-print('정확도:', sess.run(accuracy,
-                        feed_dict={X: mnist.test.images.reshape(-1, 28, 28, 1),
-                                   Y: mnist.test.labels,
-                                   is_training: False}))
+is_correct, accuracy = compute_accuracy(model, Y)
+print_accuracy(sess, accuracy,
+               feed_dict={X: mnist.test.images.reshape(-1, 28, 28, 1),
+                          Y: mnist.test.labels,
+                          is_training: False})

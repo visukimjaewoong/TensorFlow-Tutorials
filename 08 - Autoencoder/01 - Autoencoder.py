@@ -1,10 +1,14 @@
 # 대표적인 비지도(Unsupervised) 학습 방법인 Autoencoder 를 구현해봅니다.
+import sys
+sys.path.append('..')
+
 import tensorflow as tf
 import numpy as np
-import matplotlib.pyplot as plt
+from utils.data import load_mnist
+from utils.training import create_session, train_mnist_epochs
+from utils.visualization import save_sample_images_2row
 
-from tensorflow.examples.tutorials.mnist import input_data
-mnist = input_data.read_data_sets("./mnist/data/", one_hot=True)
+mnist = load_mnist("./mnist/data/")
 
 #########
 # 옵션 설정
@@ -51,25 +55,14 @@ optimizer = tf.train.RMSPropOptimizer(learning_rate).minimize(cost)
 #########
 # 신경망 모델 학습
 ######
-init = tf.global_variables_initializer()
-sess = tf.Session()
-sess.run(init)
+sess = create_session()
 
-total_batch = int(mnist.train.num_examples/batch_size)
-
-for epoch in range(training_epoch):
-    total_cost = 0
-
-    for i in range(total_batch):
-        batch_xs, batch_ys = mnist.train.next_batch(batch_size)
-        _, cost_val = sess.run([optimizer, cost],
-                               feed_dict={X: batch_xs})
-        total_cost += cost_val
-
-    print('Epoch:', '%04d' % (epoch + 1),
-          'Avg. cost =', '{:.4f}'.format(total_cost / total_batch))
-
-print('최적화 완료!')
+train_mnist_epochs(
+    sess, optimizer, cost, mnist,
+    num_epochs=training_epoch, batch_size=batch_size,
+    extra_feed=lambda bx, by: {X: bx},
+    cost_format='{:.4f}'
+)
 
 #########
 # 결과 확인
@@ -80,12 +73,6 @@ sample_size = 10
 samples = sess.run(decoder,
                    feed_dict={X: mnist.test.images[:sample_size]})
 
-fig, ax = plt.subplots(2, sample_size, figsize=(sample_size, 2))
-
-for i in range(sample_size):
-    ax[0][i].set_axis_off()
-    ax[1][i].set_axis_off()
-    ax[0][i].imshow(np.reshape(mnist.test.images[i], (28, 28)))
-    ax[1][i].imshow(np.reshape(samples[i], (28, 28)))
-
-plt.show()
+save_sample_images_2row(
+    mnist.test.images[:sample_size], samples, sample_size, save_path=None
+)

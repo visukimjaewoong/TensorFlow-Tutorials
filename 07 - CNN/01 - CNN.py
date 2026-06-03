@@ -1,8 +1,13 @@
 # 이미지 처리 분야에서 가장 유명한 신경망 모델인 CNN 을 이용하여 더 높은 인식률을 만들어봅니다.
-import tensorflow as tf
+import sys
+sys.path.append('..')
 
-from tensorflow.examples.tutorials.mnist import input_data
-mnist = input_data.read_data_sets("./mnist/data/", one_hot=True)
+import tensorflow as tf
+from utils.data import load_mnist
+from utils.training import create_session, train_mnist_epochs
+from utils.evaluation import compute_accuracy, print_accuracy
+
+mnist = load_mnist("./mnist/data/")
 
 #########
 # 신경망 모델 구성
@@ -56,38 +61,21 @@ optimizer = tf.train.AdamOptimizer(0.001).minimize(cost)
 #########
 # 신경망 모델 학습
 ######
-init = tf.global_variables_initializer()
-sess = tf.Session()
-sess.run(init)
+sess = create_session()
 
-batch_size = 100
-total_batch = int(mnist.train.num_examples / batch_size)
-
-for epoch in range(15):
-    total_cost = 0
-
-    for i in range(total_batch):
-        batch_xs, batch_ys = mnist.train.next_batch(batch_size)
-        # 이미지 데이터를 CNN 모델을 위한 자료형태인 [28 28 1] 의 형태로 재구성합니다.
-        batch_xs = batch_xs.reshape(-1, 28, 28, 1)
-
-        _, cost_val = sess.run([optimizer, cost],
-                               feed_dict={X: batch_xs,
-                                          Y: batch_ys,
-                                          keep_prob: 0.7})
-        total_cost += cost_val
-
-    print('Epoch:', '%04d' % (epoch + 1),
-          'Avg. cost =', '{:.3f}'.format(total_cost / total_batch))
-
-print('최적화 완료!')
+train_mnist_epochs(
+    sess, optimizer, cost, mnist,
+    num_epochs=15, batch_size=100,
+    extra_feed=lambda bx, by: {X: bx.reshape(-1, 28, 28, 1),
+                                Y: by,
+                                keep_prob: 0.7}
+)
 
 #########
 # 결과 확인
 ######
-is_correct = tf.equal(tf.argmax(model, 1), tf.argmax(Y, 1))
-accuracy = tf.reduce_mean(tf.cast(is_correct, tf.float32))
-print('정확도:', sess.run(accuracy,
-                        feed_dict={X: mnist.test.images.reshape(-1, 28, 28, 1),
-                                   Y: mnist.test.labels,
-                                   keep_prob: 1}))
+is_correct, accuracy = compute_accuracy(model, Y)
+print_accuracy(sess, accuracy,
+               feed_dict={X: mnist.test.images.reshape(-1, 28, 28, 1),
+                          Y: mnist.test.labels,
+                          keep_prob: 1})

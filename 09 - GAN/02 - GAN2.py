@@ -1,12 +1,16 @@
 # GAN 모델을 이용해 단순히 랜덤한 숫자를 생성하는 아닌,
 # 원하는 손글씨 숫자를 생성하는 모델을 만들어봅니다.
 # 이런 방식으로 흑백 사진을 컬러로 만든다든가, 또는 선화를 채색한다든가 하는 응용이 가능합니다.
-import tensorflow as tf
-import matplotlib.pyplot as plt
-import numpy as np
+import sys
+sys.path.append('..')
 
-from tensorflow.examples.tutorials.mnist import input_data
-mnist = input_data.read_data_sets("./mnist/data/", one_hot=True)
+import tensorflow as tf
+import numpy as np
+from utils.data import load_mnist, get_noise
+from utils.training import create_session
+from utils.visualization import save_sample_images_2row
+
+mnist = load_mnist("./mnist/data/")
 
 #########
 # 옵션 설정
@@ -58,9 +62,6 @@ def discriminator(inputs, labels, reuse=None):
     return output
 
 
-def get_noise(batch_size, n_noise):
-    return np.random.uniform(-1., 1., size=[batch_size, n_noise])
-
 # 생성 모델과 판별 모델에 Y 즉, labels 정보를 추가하여
 # labels 정보에 해당하는 이미지를 생성할 수 있도록 유도합니다.
 G = generator(Z, Y)
@@ -99,8 +100,7 @@ train_G = tf.train.AdamOptimizer().minimize(loss_G,
 #########
 # 신경망 모델 학습
 ######
-sess = tf.Session()
-sess.run(tf.global_variables_initializer())
+sess = create_session()
 
 total_batch = int(mnist.train.num_examples/batch_size)
 loss_val_D, loss_val_G = 0, 0
@@ -108,7 +108,7 @@ loss_val_D, loss_val_G = 0, 0
 for epoch in range(total_epoch):
     for i in range(total_batch):
         batch_xs, batch_ys = mnist.train.next_batch(batch_size)
-        noise = get_noise(batch_size, n_noise)
+        noise = get_noise(batch_size, n_noise, noise_type='uniform')
 
         _, loss_val_D = sess.run([train_D, loss_D],
                                  feed_dict={X: batch_xs, Y: batch_ys, Z: noise})
@@ -124,21 +124,14 @@ for epoch in range(total_epoch):
     ######
     if epoch == 0 or (epoch + 1) % 10 == 0:
         sample_size = 10
-        noise = get_noise(sample_size, n_noise)
+        noise = get_noise(sample_size, n_noise, noise_type='uniform')
         samples = sess.run(G,
                            feed_dict={Y: mnist.test.labels[:sample_size],
                                       Z: noise})
 
-        fig, ax = plt.subplots(2, sample_size, figsize=(sample_size, 2))
-
-        for i in range(sample_size):
-            ax[0][i].set_axis_off()
-            ax[1][i].set_axis_off()
-
-            ax[0][i].imshow(np.reshape(mnist.test.images[i], (28, 28)))
-            ax[1][i].imshow(np.reshape(samples[i], (28, 28)))
-
-        plt.savefig('samples2/{}.png'.format(str(epoch).zfill(3)), bbox_inches='tight')
-        plt.close(fig)
+        save_sample_images_2row(
+            mnist.test.images[:sample_size], samples, sample_size,
+            'samples2/{}.png'.format(str(epoch).zfill(3))
+        )
 
 print('최적화 완료!')

@@ -1,6 +1,11 @@
 # 털과 날개가 있는지 없는지에 따라, 포유류인지 조류인지 분류하는 신경망 모델을 만들어봅니다.
+import sys
+sys.path.append('..')
+
 import tensorflow as tf
 import numpy as np
+from utils.training import create_session
+from utils.evaluation import evaluate_classification
 
 # [털, 날개]
 x_data = np.array(
@@ -59,9 +64,7 @@ train_op = optimizer.minimize(cost)
 #########
 # 신경망 모델 학습
 ######
-init = tf.global_variables_initializer()
-sess = tf.Session()
-sess.run(init)
+sess = create_session()
 
 for step in range(100):
     sess.run(train_op, feed_dict={X: x_data, Y: y_data})
@@ -77,11 +80,4 @@ for step in range(100):
 # tf.argmax: 예측값과 실제값의 행렬에서 tf.argmax 를 이용해 가장 큰 값을 가져옵니다.
 # 예) [[0 1 0] [1 0 0]] -> [1 0]
 #    [[0.2 0.7 0.1] [0.9 0.1 0.]] -> [1 0]
-prediction = tf.argmax(model, 1)
-target = tf.argmax(Y, 1)
-print('예측값:', sess.run(prediction, feed_dict={X: x_data}))
-print('실제값:', sess.run(target, feed_dict={Y: y_data}))
-
-is_correct = tf.equal(prediction, target)
-accuracy = tf.reduce_mean(tf.cast(is_correct, tf.float32))
-print('정확도: %.2f' % sess.run(accuracy * 100, feed_dict={X: x_data, Y: y_data}))
+evaluate_classification(sess, model, X, Y, x_data, y_data)
